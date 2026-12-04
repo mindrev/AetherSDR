@@ -324,6 +324,8 @@ signals:
     // Right-click "Clear": turn the background off entirely (no image, just the
     // fill colour) and persist it.
     void backgroundImageDisabled();
+    // "Grayline": live world map with the real-time day/night terminator.
+    void backgroundGraylineRequested();
     void backgroundOpacityChanged(int pct);
     void backgroundFillColorChanged(const QColor& color);
     void displaySettingsReset();

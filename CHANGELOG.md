@@ -8,6 +8,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added
+
+- **Live grayline world-map panadapter background.** **Display → BACKGROUND → Live Map: Grayline** draws a world map with the real-time day/night terminator and the sun's position behind the spectrum, in the style of the KE9NS PowerSDR map. It is rendered locally from bundled Natural Earth coastlines (public domain), refreshes every minute, follows the theme's new `color.grayline.*` tokens, and is saved per pan.
+
 ## [v26.12.1] — 2026-11-29
 
 ### AetherFT8 adds receive-only FT8 spotting · full IC-705 support · experimental IC-7110 development · station antenna switching · receive-only remote engines

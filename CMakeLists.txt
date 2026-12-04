@@ -1430,6 +1430,7 @@ set(GUI_SOURCES
     src/gui/map/MapDisplayWidget.cpp
     src/gui/map/MapProviderNetworkAccessManager.cpp
     src/gui/map/GlobeMapView.cpp
+    src/gui/map/GraylineBackground.cpp
     src/gui/map/MapView.cpp
     src/gui/map/MapMarkerBatchItem.cpp
     src/gui/map/MapMarkerItem.cpp

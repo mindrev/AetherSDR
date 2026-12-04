@@ -2684,6 +2684,26 @@ add_test(NAME modem_chrome_test COMMAND modem_chrome_test)
 set_tests_properties(modem_chrome_test PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
+# GraylineBackground: bundled Natural Earth land data loads from resources.qrc,
+# the color.grayline.* tokens resolve through ThemeManager, and the rendered
+# terminator puts day and night on the right sides of the planet.
+add_executable(grayline_background_test
+    tests/grayline_background_test.cpp
+    src/gui/map/GraylineBackground.cpp
+    $<TARGET_OBJECTS:aether_test_theme_manager>
+    $<TARGET_OBJECTS:aether_test_theme_seed>
+    $<TARGET_OBJECTS:aether_test_settings>
+    $<TARGET_OBJECTS:aether_test_log_manager>
+    $<TARGET_OBJECTS:aether_test_async_log_writer>
+    $<TARGET_OBJECTS:aether_test_drag_value_popup>
+    $<TARGET_OBJECTS:aether_test_resources>
+)
+target_include_directories(grayline_background_test PRIVATE src)
+target_link_libraries(grayline_background_test PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Test)
+add_test(NAME grayline_background_test COMMAND grayline_background_test)
+set_tests_properties(grayline_background_test PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
 add_executable(stage_tab_bar_drag_test
     tests/stage_tab_bar_drag_test.cpp
     src/gui/StageTabBar.cpp

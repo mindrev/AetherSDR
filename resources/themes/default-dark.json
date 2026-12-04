@@ -40,6 +40,14 @@
             "app":      "{color.gray.900}"
           },
           "map": { "darkBackground": "#18212b", "darkDetail": "#c8d8e8" },
+          "grayline": {
+            "ocean": "#0b223d",
+            "land":  "#2f5a34",
+            "coast": "#7fa88a",
+            "grid":  "#22ffffff",
+            "night": "#b4000310",
+            "sun":   "#ffd84a"
+          },
           "canvas": {
             "background": "#08080d",
             "dots":       "#50e6f0fa"

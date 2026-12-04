@@ -80,6 +80,7 @@
 #include "SliceLabel.h"
 #include "PanSliceTitle.h"
 #include "SpectrumOverlayMenu.h"
+#include "map/GraylineBackground.h"
 #include "SpectrumWidget.h"
 #include "core/AdaptiveFilterEngine.h"
 #include "VfoWidget.h"
@@ -5488,6 +5489,15 @@ void MainWindow::wirePanadapter(PanadapterApplet* applet)
         sw->setBackgroundImage(QString());
         auto& s = AppSettings::instance();
         s.setValue(sw->settingsKey("BackgroundImage"), "none");
+        s.save();
+    });
+    connect(menu, &SpectrumOverlayMenu::backgroundGraylineRequested,
+            this, [sw] {
+        const QString value =
+            QString::fromLatin1(GraylineBackground::kSettingValue);
+        sw->setBackgroundImage(value);
+        auto& s = AppSettings::instance();
+        s.setValue(sw->settingsKey("BackgroundImage"), value);
         s.save();
     });
     connect(menu, &SpectrumOverlayMenu::backgroundOpacityChanged,

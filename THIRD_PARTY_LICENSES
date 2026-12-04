@@ -982,3 +982,16 @@ tools/wspr-agent/wsprd/COPYING.
              G4WJS, Steve Franke, K9AN, and the other WSJT-X authors
   License:   GPL-3.0-or-later
   Source:    https://sourceforge.net/projects/wsjt/
+
+
+43. Natural Earth — 1:50m land polygons (grayline background)
+-------------------------------------------------------------------------------
+resources/maps/world_land_50m.bin is the Natural Earth ne_50m_land layer,
+packed into a compact binary by scripts/maps/pack_ne_land.py. It is compiled
+into the binary as a Qt resource and drawn by src/gui/map/GraylineBackground
+as the live world-map panadapter background.
+
+  Copyright: none — Natural Earth is in the public domain
+  License:   Public Domain (https://www.naturalearthdata.com/about/terms-of-use/)
+  Source:    https://www.naturalearthdata.com/
+             https://github.com/nvkelso/natural-earth-vector

@@ -326,6 +326,7 @@ Click **Display** in the overlay menu. The panel is divided into sections and sc
 | **Background: Choose…** | Pick a background image. The picker can show small icons or thumbnails. |
 | **Clear** | Back to the default logo background. |
 | **Off** | No background image. |
+| **Live Map: Grayline** | A live world map with the day/night grayline and the sun's position, like the KE9NS PowerSDR map background. The map is stretched to fill the panadapter, the night side and twilight band are shaded from the current UTC time, and it updates every minute. It needs no internet connection. Lower **BG Opacity** (around 30–40) to see the map clearly behind the trace. **Choose…**, **Clear** or **Off** switches it back. |
 | **BG Opacity** | 0–100, default 80. |
 | **Color** | Solid color painted beneath the image. |
 

@@ -698,6 +698,7 @@ public:
     void setFloating(bool on) { m_isFloating = on; }
     void setBackgroundImage(const QString& path);
     QString backgroundImagePath() const { return m_bgImagePath; }
+    bool graylineBackgroundActive() const { return m_graylineActive; }
     void setBackgroundOpacity(int pct) { m_bgOpacity = qBound(0, pct, 100); markOverlayDirty(); }
     int backgroundOpacity() const { return m_bgOpacity; }
     void setBackgroundFillColor(const QColor& c);
@@ -2228,12 +2229,24 @@ private:
     int     m_topInset{0};   // setTopInset()
     int     m_topRightReserve{0};   // setTopRightReserve()
 
+    // The image to draw under the grid at `size`, scaled and cached in
+    // m_bgScaled; nullptr when there is no background image. Shared by the
+    // GPU background layer and the software paint path.
+    const QImage* scaledBackgroundImage(const QSize& size);
+
     // Background image
     QImage  m_bgImage;
     QImage  m_bgScaled;     // cached at current specRect size
     QString m_bgImagePath;
     QSize   m_bgScaledSize;
     int     m_bgOpacity{80};  // 0=full image, 100=solid dark (default 80%)
+    // Live world-map grayline background (GraylineBackground). Rendered
+    // straight at specRect size into m_bgScaled, so m_bgImage stays null;
+    // the timer marks it stale once a minute so the terminator tracks the
+    // sun, and a theme change marks it stale to pick up new palette tokens.
+    bool    m_graylineActive{false};
+    bool    m_graylineStale{true};
+    QTimer  m_graylineTimer;
     // Solid fill colour painted BENEATH the bg image (#1741).  Default
     // matches the pre-feature compositing colour so visual is unchanged
     // until the operator picks something else via the spectrum overlay

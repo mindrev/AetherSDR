@@ -3,6 +3,10 @@
         <file alias="icon.png">../docs/assets/logo-circle.png</file>
         <file alias="bg-default.jpg">../docs/assets/logo.jpg</file>
         <file alias="cty.dat">cty.dat</file>
+        <!-- Land polygons for the live grayline panadapter background
+             (GraylineBackground). Natural Earth ne_50m_land, public domain
+             (naturalearthdata.com), packed by scripts/maps/pack_ne_land.py. ~243 KB. -->
+        <file alias="maps/world_land_50m.bin">maps/world_land_50m.bin</file>
         <!-- Demo-mode voice clip: public-domain Harvard sentences (the standard
              speech-intelligibility test set), TTS-generated, 24 kHz mono 16-bit.
              The demo radio's Voice channel loops this so NR/notch have real speech

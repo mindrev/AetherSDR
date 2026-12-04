@@ -2386,6 +2386,24 @@ void SpectrumOverlayMenu::buildDisplayPanel()
         });
         grid->addWidget(offBtn, row, 3);
         ++row;
+
+        // Live world map with the real-time grayline (KE9NS PowerSDR style).
+        auto* liveLbl = new QLabel("Live Map:");
+        liveLbl->setStyleSheet(labelStyle);
+        grid->addWidget(liveLbl, row, 0);
+
+        auto* graylineBtn = new QPushButton("Grayline");
+        graylineBtn->setObjectName("displayBgGraylineBtn");
+        graylineBtn->setFixedHeight(18);
+        graylineBtn->setStyleSheet(btnStyle);
+        graylineBtn->setToolTip(
+            "Use a live world map as the background, with the day/night "
+            "grayline and the sun's position updated every minute.");
+        connect(graylineBtn, &QPushButton::clicked, this, [this] {
+            emit backgroundGraylineRequested();
+        });
+        grid->addWidget(graylineBtn, row, 1, 1, 3);
+        ++row;
     }
 
     // BG Opacity

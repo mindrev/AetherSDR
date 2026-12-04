@@ -34,6 +34,7 @@
 #include "core/EibiClient.h"
 #include "core/backends/NoiseFloorAutoAdjustGate.h"
 #include "NoiseFloorEstimator.h"
+#include "map/GraylineBackground.h"
 #include "WaterfallImpulseBlanker.h"
 #include <QVariant>
 #include <QVariantAnimation>
@@ -2451,6 +2452,14 @@ SpectrumWidget::SpectrumWidget(QWidget* parent)
     connect(&SliceColorManager::instance(), &SliceColorManager::colorsChanged,
             this, [this]() { markOverlayDirty(); });
 
+    // Grayline background: re-shade once a minute while it is selected.
+    m_graylineTimer.setInterval(GraylineBackground::kRefreshIntervalMs);
+    m_graylineTimer.setTimerType(Qt::VeryCoarseTimer);
+    connect(&m_graylineTimer, &QTimer::timeout, this, [this]() {
+        m_graylineStale = true;
+        markOverlayDirty("grayline");
+    });
+
     // Refresh the waterfall colormap cache when the theme changes, then
     // recolour retained history through the new stops. The theme owns the
     // gradient behind every Scheme preset (#3122), so a theme switch changes
@@ -2461,6 +2470,7 @@ SpectrumWidget::SpectrumWidget(QWidget* parent)
     // recolours as it is scrolled back in.
     connect(&ThemeManager::instance(), &ThemeManager::themeChanged,
             this, [this]() {
+        m_graylineStale = true;
         m_wfTimeMarkerAtlasDirty = true;
         rebuildWfStopsCacheFromTheme();
         recolorWaterfallViewport();
@@ -12388,17 +12398,57 @@ void SpectrumWidget::setBackgroundImage(const QString& path)
     m_bgImagePath = path;
     m_bgScaled = {};
     m_bgScaledSize = {};
-    if (path.isEmpty()) {
-        m_bgImage = {};
+    m_bgImage = {};
+    m_graylineActive = GraylineBackground::isGraylineSetting(path);
+    m_graylineStale = true;
+
+    // The grayline map has no source image: scaledBackgroundImage() renders
+    // it at the panadapter's own size and m_graylineTimer keeps it current.
+    if (m_graylineActive) {
+        if (!m_graylineTimer.isActive()) {
+            m_graylineTimer.start();
+        }
     } else {
-        m_bgImage = QImage(path);
-        qDebug() << "SpectrumWidget: background image" << path
-                 << "loaded:" << !m_bgImage.isNull()
-                 << "size:" << m_bgImage.size();
-        if (m_bgImage.isNull())
-            qWarning() << "SpectrumWidget: failed to load background image:" << path;
+        m_graylineTimer.stop();
+        if (!path.isEmpty()) {
+            m_bgImage = QImage(path);
+            qDebug() << "SpectrumWidget: background image" << path
+                     << "loaded:" << !m_bgImage.isNull()
+                     << "size:" << m_bgImage.size();
+            if (m_bgImage.isNull())
+                qWarning() << "SpectrumWidget: failed to load background image:" << path;
+        }
     }
     markOverlayDirty();
+}
+
+const QImage* SpectrumWidget::scaledBackgroundImage(const QSize& size)
+{
+    if (size.isEmpty()) {
+        return nullptr;
+    }
+    if (m_graylineActive) {
+        if (m_graylineStale || m_bgScaledSize != size) {
+            m_bgScaled = GraylineBackground::render(
+                size, QDateTime::currentDateTimeUtc(),
+                GraylineBackground::Palette::fromTheme());
+            m_bgScaledSize = size;
+            m_graylineStale = false;
+        }
+        return m_bgScaled.isNull() ? nullptr : &m_bgScaled;
+    }
+    if (m_bgImage.isNull()) {
+        return nullptr;
+    }
+    if (m_bgScaledSize != size) {
+        QImage expanded = m_bgImage.scaled(size,
+            Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
+        const int cx = (expanded.width()  - size.width())  / 2;
+        const int cy = (expanded.height() - size.height()) / 2;
+        m_bgScaled = expanded.copy(cx, cy, size.width(), size.height());
+        m_bgScaledSize = size;
+    }
+    return &m_bgScaled;
 }
 
 void SpectrumWidget::setBackgroundFillColor(const QColor& c)
@@ -15224,17 +15274,9 @@ void SpectrumWidget::renderGpuFrame(QRhiCommandBuffer* cb,
             QPainter bp(&m_overlayBg);
             bp.setRenderHint(QPainter::Antialiasing, false);
             bp.fillRect(specRect, m_bgFillColor);
-            if (!m_bgImage.isNull()) {
-                if (m_bgScaledSize != specRect.size()) {
-                    QImage expanded = m_bgImage.scaled(specRect.size(),
-                        Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
-                    int cx = (expanded.width()  - specRect.width())  / 2;
-                    int cy = (expanded.height() - specRect.height()) / 2;
-                    m_bgScaled = expanded.copy(cx, cy, specRect.width(), specRect.height());
-                    m_bgScaledSize = specRect.size();
-                }
+            if (const QImage* bg = scaledBackgroundImage(specRect.size())) {
                 bp.setOpacity(1.0 - m_bgOpacity / 100.0);
-                bp.drawImage(specRect.topLeft(), m_bgScaled);
+                bp.drawImage(specRect.topLeft(), *bg);
             }
             // #3606: the grid lives in the background layer so it composites
             // BELOW the FFT trace (GPU/software parity) -- the rectangular grid
@@ -16303,17 +16345,9 @@ void SpectrumWidget::paintEvent(QPaintEvent* ev)
     } else {
         // Composition z-order: bg fill → bg image → grid → FFT trace.
         p.fillRect(specRect, m_bgFillColor);
-        if (!m_bgImage.isNull()) {
-            if (m_bgScaledSize != specRect.size()) {
-                QImage expanded = m_bgImage.scaled(specRect.size(),
-                    Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
-                int cx = (expanded.width()  - specRect.width())  / 2;
-                int cy = (expanded.height() - specRect.height()) / 2;
-                m_bgScaled = expanded.copy(cx, cy, specRect.width(), specRect.height());
-                m_bgScaledSize = specRect.size();
-            }
+        if (const QImage* bg = scaledBackgroundImage(specRect.size())) {
             p.setOpacity(1.0 - m_bgOpacity / 100.0);
-            p.drawImage(specRect.topLeft(), m_bgScaled);
+            p.drawImage(specRect.topLeft(), *bg);
             p.setOpacity(1.0);
         }
         drawGrid(p, specRect);
