@@ -1,5 +1,6 @@
 #pragma once
 
+#include "map/GraylineBackground.h"
 #include "AutoBlackMode.h"
 #include "DbmRangeTransition.h"
 #include "core/backends/SquelchLevelScale.h"
@@ -700,6 +701,10 @@ public:
     QString backgroundImagePath() const { return m_bgImagePath; }
     bool graylineBackgroundActive() const { return m_graylineActive; }
     void setBackgroundOpacity(int pct) { m_bgOpacity = qBound(0, pct, 100); markOverlayDirty(); }
+    // Grayline night-side darkness, 0 (no shading) .. 100 (black). Also
+    // moves the overlay menu's Night slider, so every caller stays in sync.
+    void setGraylineNight(int pct);
+    int  graylineNight() const { return m_graylineNightPct; }
     int backgroundOpacity() const { return m_bgOpacity; }
     void setBackgroundFillColor(const QColor& c);
 
@@ -2247,6 +2252,11 @@ private:
     bool    m_graylineActive{false};
     bool    m_graylineStale{true};
     QTimer  m_graylineTimer;
+    // Optional user map picture for the grayline (m_bgImage holds it,
+    // capped by GraylineBackground::loadMapImage); this is that picture
+    // pre-scaled to the panadapter so the minute refresh only re-shades.
+    QImage  m_graylineDayScaled;
+    int     m_graylineNightPct{GraylineBackground::kDefaultNightPct};
     // Solid fill colour painted BENEATH the bg image (#1741).  Default
     // matches the pre-feature compositing colour so visual is unchanged
     // until the operator picks something else via the spectrum overlay

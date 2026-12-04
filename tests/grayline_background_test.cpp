@@ -8,6 +8,7 @@
 
 #include <QApplication>
 #include <QTest>
+#include <QTemporaryDir>
 #include <QTimeZone>
 
 using namespace AetherSDR;
@@ -39,6 +40,69 @@ private slots:
         QVERIFY(!GraylineBackground::isGraylineSetting(QStringLiteral("none")));
         QVERIFY(!GraylineBackground::isGraylineSetting(QStringLiteral(":/bg-default.jpg")));
         QVERIFY(!GraylineBackground::isGraylineSetting(QString()));
+    }
+
+    void mapImagePathRoundTrips()
+    {
+        QCOMPARE(GraylineBackground::settingFor(), QStringLiteral("grayline:"));
+        QVERIFY(GraylineBackground::mapImagePath(GraylineBackground::settingFor()).isEmpty());
+        const QString path = QStringLiteral("C:/Maps/blue marble.jpg");
+        const QString value = GraylineBackground::settingFor(path);
+        QVERIFY(GraylineBackground::isGraylineSetting(value));
+        QCOMPARE(GraylineBackground::mapImagePath(value), path);
+        QVERIFY(GraylineBackground::mapImagePath(QStringLiteral("C:/x.jpg")).isEmpty());
+    }
+
+    void mapImageIsCappedAndUnreadableIsNull()
+    {
+        QVERIFY(GraylineBackground::loadMapImage(QString()).isNull());
+        QVERIFY(GraylineBackground::loadMapImage(
+            QStringLiteral("/nonexistent/map.png")).isNull());
+
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString big = dir.filePath(QStringLiteral("big.png"));
+        QImage source(8192, 4096, QImage::Format_RGB32);
+        source.fill(Qt::darkBlue);
+        QVERIFY(source.save(big));
+        const QImage loaded = GraylineBackground::loadMapImage(big);
+        QCOMPARE(loaded.width(), GraylineBackground::kMaxMapImageWidth);
+        QCOMPARE(loaded.height(), GraylineBackground::kMaxMapImageWidth / 2);
+    }
+
+    void dayMapReplacesDrawnMapAndIsShaded()
+    {
+        // A flat magenta "photo": daylight pixels keep it, night ones darken.
+        const QSize size(720, 360);
+        QImage day(size, QImage::Format_ARGB32_Premultiplied);
+        day.fill(QColor(255, 0, 255));
+        auto palette = GraylineBackground::Palette::fromTheme();
+        palette.grid = Qt::transparent;
+        palette.night.setAlpha(255);
+        const QDateTime when(QDate(2026, 3, 20), QTime(12, 0), QTimeZone::utc());
+        const QImage image = GraylineBackground::render(size, when, palette, day);
+
+        const QRgb lit = image.pixel(pixelAt(size, 40.0, 30.0));     // Middle East, afternoon
+        const QRgb dark = image.pixel(pixelAt(size, -170.0, 10.0));  // Pacific, midnight
+        QCOMPARE(QColor(lit), QColor(255, 0, 255));                  // picture shown as-is
+        QVERIFY(brightness(dark) < 40);                              // full-strength night
+    }
+
+    void nightAlphaControlsShadowStrength()
+    {
+        const QSize size(360, 180);
+        const QDateTime when(QDate(2026, 3, 20), QTime(12, 0), QTimeZone::utc());
+        auto light = GraylineBackground::Palette::fromTheme();
+        auto heavy = light;
+        light.night.setAlpha(0);
+        heavy.night.setAlpha(255);
+        const QPoint midnight = pixelAt(size, -165.0, -5.0);
+        const QPoint noon = pixelAt(size, -20.0, -5.0);  // Atlantic, off the grid and the sun glyph
+        const QImage a = GraylineBackground::render(size, when, light);
+        const QImage b = GraylineBackground::render(size, when, heavy);
+        // Night slider at 0: the night side looks like the day side.
+        QCOMPARE(a.pixel(midnight), a.pixel(noon));
+        QVERIFY(brightness(b.pixel(midnight)) < brightness(a.pixel(midnight)));
     }
 
     void landDataLoads()

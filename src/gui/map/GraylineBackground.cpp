@@ -6,6 +6,7 @@
 #include <QDataStream>
 #include <QDebug>
 #include <QFile>
+#include <QImageReader>
 #include <QPainter>
 #include <QPainterPath>
 #include <QRadialGradient>
@@ -199,7 +200,50 @@ void paintSun(QPainter& p, const QSize& size, const SolarTerminator::Position& s
 
 bool isGraylineSetting(const QString& value)
 {
-    return value == QLatin1String(kSettingValue);
+    return value.startsWith(QLatin1String(kSettingValue));
+}
+
+QString settingFor(const QString& mapImagePath)
+{
+    return QString::fromLatin1(kSettingValue) + mapImagePath;
+}
+
+QString mapImagePath(const QString& value)
+{
+    if (!isGraylineSetting(value)) {
+        return {};
+    }
+    return value.mid(int(std::strlen(kSettingValue)));
+}
+
+QImage loadMapImage(const QString& path)
+{
+    if (path.isEmpty()) {
+        return {};
+    }
+    QImageReader reader(path);
+    reader.setAutoTransform(true);
+    // Decode straight at the reduced size where the format allows it, so a
+    // 21600 px Blue Marble never has to fit in memory at full resolution.
+    const QSize full = reader.size();
+    if (full.isValid() && full.width() > kMaxMapImageWidth) {
+        reader.setScaledSize(full.scaled(kMaxMapImageWidth, kMaxMapImageWidth,
+                                         Qt::KeepAspectRatio));
+    }
+    QImage image = reader.read();
+    if (image.isNull()) {
+        qWarning() << "GraylineBackground: cannot read map image" << path
+                   << reader.errorString();
+        return {};
+    }
+    if (image.width() > kMaxMapImageWidth) {
+        image = image.scaledToWidth(kMaxMapImageWidth, Qt::SmoothTransformation);
+    }
+    if (std::abs(image.width() - 2 * image.height()) > image.height() / 10) {
+        qWarning() << "GraylineBackground: map image" << path << "is"
+                   << image.size() << "- expected a 2:1 world map; it will be stretched";
+    }
+    return image.convertToFormat(QImage::Format_ARGB32_Premultiplied);
 }
 
 Palette Palette::fromTheme()
@@ -232,7 +276,8 @@ int landRingCount()
     return land().rings;
 }
 
-QImage render(const QSize& size, const QDateTime& when, const Palette& palette)
+QImage render(const QSize& size, const QDateTime& when, const Palette& palette,
+              const QImage& dayMap)
 {
     if (size.isEmpty()) {
         return {};
@@ -243,16 +288,22 @@ QImage render(const QSize& size, const QDateTime& when, const Palette& palette)
     QPainter p(&image);
     p.setRenderHint(QPainter::Antialiasing, true);
 
-    // Land, then coastline, in map space.
-    p.save();
-    p.setTransform(mapTransform(size));
-    QPen coastPen(palette.coast);
-    coastPen.setCosmetic(true);
-    coastPen.setWidthF(1.0);
-    p.setPen(coastPen);
-    p.setBrush(palette.land);
-    p.drawPath(land().path);
-    p.restore();
+    if (!dayMap.isNull()) {
+        // The user's picture is the whole daytime map.
+        p.setRenderHint(QPainter::SmoothPixmapTransform, true);
+        p.drawImage(QRect(QPoint(0, 0), size), dayMap);
+    } else {
+        // Land, then coastline, in map space.
+        p.save();
+        p.setTransform(mapTransform(size));
+        QPen coastPen(palette.coast);
+        coastPen.setCosmetic(true);
+        coastPen.setWidthF(1.0);
+        p.setPen(coastPen);
+        p.setBrush(palette.land);
+        p.drawPath(land().path);
+        p.restore();
+    }
 
     paintGraticule(p, size, palette.grid);
 

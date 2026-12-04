@@ -1,4 +1,5 @@
 #include "SpectrumOverlayMenu.h"
+#include "map/GraylineBackground.h"
 #include "FrontEndOverloadIndicator.h"
 #include "core/TxKeyingMarker.h"
 #include "ActivePlanBand.h"
@@ -2402,7 +2403,20 @@ void SpectrumOverlayMenu::buildDisplayPanel()
         connect(graylineBtn, &QPushButton::clicked, this, [this] {
             emit backgroundGraylineRequested();
         });
-        grid->addWidget(graylineBtn, row, 1, 1, 3);
+        grid->addWidget(graylineBtn, row, 1);
+
+        auto* mapImageBtn = new QPushButton("Map Image...");
+        mapImageBtn->setObjectName("displayBgGraylineMapBtn");
+        mapImageBtn->setFixedHeight(18);
+        mapImageBtn->setStyleSheet(btnStyle);
+        mapImageBtn->setToolTip(
+            "Live grayline over a world picture of your choice, such as NASA "
+            "Blue Marble. Use a flat world map twice as wide as it is tall "
+            "(180 W to 180 E). Grayline goes back to the drawn map.");
+        connect(mapImageBtn, &QPushButton::clicked, this, [this] {
+            emit backgroundGraylineMapRequested();
+        });
+        grid->addWidget(mapImageBtn, row, 2, 1, 2);
         ++row;
     }
 
@@ -2425,6 +2439,33 @@ void SpectrumOverlayMenu::buildDisplayPanel()
         connect(m_bgOpacitySlider, &QSlider::valueChanged, this, [this](int v) {
             m_bgOpacityLabel->setText(QString::number(v));
             emit backgroundOpacityChanged(v);
+        });
+        ++row;
+    }
+
+    // ── Grayline night darkness ("sun shadow") ────────────────────────────────
+    {
+        auto* lbl = new QLabel("Night:");
+        lbl->setStyleSheet(labelStyle);
+        grid->addWidget(lbl, row, 0);
+        m_graylineNightSlider = new GuardedSlider(Qt::Horizontal);
+        m_graylineNightSlider->setRange(0, 100);
+        m_graylineNightSlider->setValue(GraylineBackground::kDefaultNightPct);
+        m_graylineNightSlider->setObjectName("displayGraylineNightSlider");
+        m_graylineNightSlider->setToolTip(
+            "How dark the night side of the Grayline map is: 0 = no shadow, "
+            "100 = black.");
+        applyPrimarySliderStyle(m_graylineNightSlider);
+        grid->addWidget(m_graylineNightSlider, row, 1, 1, 2);
+        m_graylineNightLabel =
+            new QLabel(QString::number(GraylineBackground::kDefaultNightPct));
+        m_graylineNightLabel->setStyleSheet(valStyle);
+        reserveValueColumnLabel(m_graylineNightLabel);
+        m_graylineNightLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+        grid->addWidget(m_graylineNightLabel, row, 3);
+        connect(m_graylineNightSlider, &QSlider::valueChanged, this, [this](int v) {
+            m_graylineNightLabel->setText(QString::number(v));
+            emit graylineNightChanged(v);
         });
         ++row;
     }
@@ -3152,6 +3193,16 @@ void SpectrumOverlayMenu::syncLinkPanDisplayRates(bool on)
     }
     const QSignalBlocker blocker(m_linkRatesBtn);
     m_linkRatesBtn->setChecked(on);
+}
+
+void SpectrumOverlayMenu::syncGraylineNight(int pct)
+{
+    if (!m_graylineNightSlider) {
+        return;
+    }
+    QSignalBlocker b(m_graylineNightSlider);
+    m_graylineNightSlider->setValue(pct);
+    m_graylineNightLabel->setText(QString::number(pct));
 }
 
 void SpectrumOverlayMenu::syncExtraDisplaySettings(bool blankerOn, float blankerThresh,

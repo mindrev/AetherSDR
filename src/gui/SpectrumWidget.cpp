@@ -2758,6 +2758,7 @@ void SpectrumWidget::loadSettings()
         m_overlayMenu->syncExtraDisplaySettings(m_wfBlankerEnabled,
             m_wfBlankerThreshold, m_bgOpacity, m_freqGridSpacingKhz, m_bgFillColor,
             m_freqScaleFontPt, m_fftSmoothing, m_fftDecombHz);
+        m_overlayMenu->syncGraylineNight(m_graylineNightPct);
     }
     // Refresh the noise-floor target so the slider position takes effect
     // even when the overlay menu is built but not yet shown.
@@ -12399,12 +12400,17 @@ void SpectrumWidget::setBackgroundImage(const QString& path)
     m_bgScaled = {};
     m_bgScaledSize = {};
     m_bgImage = {};
+    m_graylineDayScaled = {};
     m_graylineActive = GraylineBackground::isGraylineSetting(path);
     m_graylineStale = true;
 
-    // The grayline map has no source image: scaledBackgroundImage() renders
-    // it at the panadapter's own size and m_graylineTimer keeps it current.
+    // The grayline map is rendered by scaledBackgroundImage() at the
+    // panadapter's own size and m_graylineTimer keeps it current. m_bgImage
+    // holds the user's map picture, if one was chosen; a missing or
+    // unreadable picture falls back to the drawn map.
     if (m_graylineActive) {
+        m_bgImage = GraylineBackground::loadMapImage(
+            GraylineBackground::mapImagePath(path));
         if (!m_graylineTimer.isActive()) {
             m_graylineTimer.start();
         }
@@ -12422,6 +12428,22 @@ void SpectrumWidget::setBackgroundImage(const QString& path)
     markOverlayDirty();
 }
 
+void SpectrumWidget::setGraylineNight(int pct)
+{
+    pct = qBound(0, pct, 100);
+    if (m_overlayMenu) {
+        m_overlayMenu->syncGraylineNight(pct);
+    }
+    if (pct == m_graylineNightPct) {
+        return;
+    }
+    m_graylineNightPct = pct;
+    if (m_graylineActive) {
+        m_graylineStale = true;
+        markOverlayDirty("grayline");
+    }
+}
+
 const QImage* SpectrumWidget::scaledBackgroundImage(const QSize& size)
 {
     if (size.isEmpty()) {
@@ -12429,9 +12451,15 @@ const QImage* SpectrumWidget::scaledBackgroundImage(const QSize& size)
     }
     if (m_graylineActive) {
         if (m_graylineStale || m_bgScaledSize != size) {
+            if (!m_bgImage.isNull() && m_graylineDayScaled.size() != size) {
+                m_graylineDayScaled = m_bgImage.scaled(
+                    size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+            }
+            auto palette = GraylineBackground::Palette::fromTheme();
+            palette.night.setAlpha(qRound(m_graylineNightPct * 2.55));
             m_bgScaled = GraylineBackground::render(
-                size, QDateTime::currentDateTimeUtc(),
-                GraylineBackground::Palette::fromTheme());
+                size, QDateTime::currentDateTimeUtc(), palette,
+                m_graylineDayScaled);
             m_bgScaledSize = size;
             m_graylineStale = false;
         }

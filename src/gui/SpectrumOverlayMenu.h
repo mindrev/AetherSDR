@@ -84,6 +84,8 @@ public:
     void syncKiwiWaterfallSettings(int minDbm, int maxDbm, bool autoScale,
                                    int rate);
     // Sync blanker/cursor/opacity controls not covered by syncDisplaySettings.
+    // Moves the grayline Night slider without emitting graylineNightChanged.
+    void syncGraylineNight(int pct);
     void syncExtraDisplaySettings(bool blankerOn, float blankerThresh,
                                   int bgOpacity,
                                   int freqGridSpacingKhz = 0,
@@ -326,6 +328,10 @@ signals:
     void backgroundImageDisabled();
     // "Grayline": live world map with the real-time day/night terminator.
     void backgroundGraylineRequested();
+    // "Map Image…": grayline over a world picture the user picks.
+    void backgroundGraylineMapRequested();
+    // Night slider: grayline night-side darkness, 0..100 %.
+    void graylineNightChanged(int pct);
     void backgroundOpacityChanged(int pct);
     void backgroundFillColorChanged(const QColor& color);
     void displaySettingsReset();
@@ -569,6 +575,8 @@ private:
     QComboBox*   m_freqScaleFontCmb{nullptr};
     QSlider*     m_bgOpacitySlider{nullptr};
     QLabel*      m_bgOpacityLabel{nullptr};
+    QSlider*     m_graylineNightSlider{nullptr};
+    QLabel*      m_graylineNightLabel{nullptr};
     QPushButton* m_bgFillColorBtn{nullptr};  // colour swatch below the bg image
 
     QStringList  m_antList;

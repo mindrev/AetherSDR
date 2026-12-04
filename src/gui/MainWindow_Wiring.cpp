@@ -3930,6 +3930,9 @@ int MainWindow::cloneDisplaySettingsToAllPans(PanadapterApplet* source)
         dst->setBackgroundOpacity(src->backgroundOpacity());
         settings.setValue(dst->settingsKey("BackgroundOpacity"),
                           QString::number(src->backgroundOpacity()));
+        dst->setGraylineNight(src->graylineNight());
+        settings.setValue(dst->settingsKey("GraylineNight"),
+                          QString::number(src->graylineNight()));
         dst->setBackgroundFillColor(src->backgroundFillColor());
 
         // ── APPEARANCE ────────────────────────────────────────────────────
@@ -5493,11 +5496,31 @@ void MainWindow::wirePanadapter(PanadapterApplet* applet)
     });
     connect(menu, &SpectrumOverlayMenu::backgroundGraylineRequested,
             this, [sw] {
-        const QString value =
-            QString::fromLatin1(GraylineBackground::kSettingValue);
+        const QString value = GraylineBackground::settingFor();
         sw->setBackgroundImage(value);
         auto& s = AppSettings::instance();
         s.setValue(sw->settingsKey("BackgroundImage"), value);
+        s.save();
+    });
+    connect(menu, &SpectrumOverlayMenu::backgroundGraylineMapRequested,
+            sw, [sw] {
+        const QPointer<SpectrumWidget> spectrum(sw);
+        const QString path = getBackgroundImagePath(sw->window(),
+                                                    "Choose Grayline Map Image");
+        if (!spectrum || path.isEmpty()) {
+            return;
+        }
+        const QString value = GraylineBackground::settingFor(path);
+        sw->setBackgroundImage(value);
+        auto& s = AppSettings::instance();
+        s.setValue(sw->settingsKey("BackgroundImage"), value);
+        s.save();
+    });
+    connect(menu, &SpectrumOverlayMenu::graylineNightChanged,
+            this, [sw](int pct) {
+        sw->setGraylineNight(pct);
+        auto& s = AppSettings::instance();
+        s.setValue(sw->settingsKey("GraylineNight"), QString::number(pct));
         s.save();
     });
     connect(menu, &SpectrumOverlayMenu::backgroundOpacityChanged,
@@ -5548,6 +5571,7 @@ void MainWindow::wirePanadapter(PanadapterApplet* applet)
         sw->setShowGrid(true);
         sw->setBackgroundImage(":/bg-default.jpg");
         sw->setBackgroundOpacity(80);
+        sw->setGraylineNight(GraylineBackground::kDefaultNightPct);
         sw->setBackgroundFillColor(QColor(0x0a, 0x0a, 0x14));
         sw->setNoiseFloorEnable(false);
         sw->setNoiseFloorPosition(75);
@@ -5594,6 +5618,8 @@ void MainWindow::wirePanadapter(PanadapterApplet* applet)
         s.setValue(sw->settingsKey("CursorFreqLabel"),            "False");
         s.setValue(sw->settingsKey("BackgroundImage"),            ":/bg-default.jpg");
         s.setValue(sw->settingsKey("BackgroundOpacity"),          "80");
+        s.setValue(sw->settingsKey("GraylineNight"),
+                   QString::number(GraylineBackground::kDefaultNightPct));
         s.setValue(sw->settingsKey("BackgroundFillColor"),        "#0a0a14");
         s.setValue(sw->settingsKey("DisplayFreqGridSpacing"),     "0");
         s.setValue(sw->settingsKey("DisplayNoiseFloorEnable"),    "False");

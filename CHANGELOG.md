@@ -10,7 +10,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
-- **Live grayline world-map panadapter background.** **Display → BACKGROUND → Live Map: Grayline** draws a world map with the real-time day/night terminator and the sun's position behind the spectrum, in the style of the KE9NS PowerSDR map. It is rendered locally from bundled Natural Earth coastlines (public domain), refreshes every minute, follows the theme's new `color.grayline.*` tokens, and is saved per pan.
+- **Live grayline world-map panadapter background.** **Display → BACKGROUND → Live Map: Grayline** draws a world map with the real-time day/night terminator and the sun's position behind the spectrum, in the style of the KE9NS PowerSDR map. It is rendered locally from bundled Natural Earth coastlines (public domain), refreshes every minute, follows the theme's new `color.grayline.*` tokens, and is saved per pan. **Map Image...** puts the grayline over a world picture of your choice (such as NASA Blue Marble), and the **Night** slider sets how dark the night side is.
 
 ## [v26.12.1] — 2026-11-29
 

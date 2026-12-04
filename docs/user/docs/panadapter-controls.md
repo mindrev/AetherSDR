@@ -326,7 +326,9 @@ Click **Display** in the overlay menu. The panel is divided into sections and sc
 | **Background: Choose…** | Pick a background image. The picker can show small icons or thumbnails. |
 | **Clear** | Back to the default logo background. |
 | **Off** | No background image. |
-| **Live Map: Grayline** | A live world map with the day/night grayline and the sun's position, like the KE9NS PowerSDR map background. The map is stretched to fill the panadapter, the night side and twilight band are shaded from the current UTC time, and it updates every minute. It needs no internet connection. Lower **BG Opacity** (around 30–40) to see the map clearly behind the trace. **Choose…**, **Clear** or **Off** switches it back. |
+| **Live Map: Grayline** | A live world map with the day/night grayline and the sun's position, like the KE9NS PowerSDR map background. The map is stretched to fill the panadapter, the night side and twilight band are shaded from the current UTC time, and it updates every minute. It needs no internet connection. Lower **BG Opacity** (around 30–40) to see the map clearly behind the trace. **Choose…**, **Clear** or **Off** switches it back. The drawn map's colours are the `color.grayline.*` tokens in the [Theme Editor](./themes-and-theme-editor.md). |
+| **Live Map: Map Image...** | The same live grayline over a world picture you choose, such as NASA's Blue Marble. Use a flat (equirectangular) world map twice as wide as it is tall, covering 180° W to 180° E; other shapes are stretched to fit. Large pictures are reduced to 4096 px wide when loaded. If the picture is moved or deleted, the drawn map is used instead. **Grayline** goes back to the drawn map. |
+| **Night** | How dark the night side of the grayline map is, from 0 (no shadow) to 100 (black). Default 70. Saved per pan. |
 | **BG Opacity** | 0–100, default 80. |
 | **Color** | Solid color painted beneath the image. |
 

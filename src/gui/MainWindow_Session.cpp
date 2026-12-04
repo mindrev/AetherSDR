@@ -89,6 +89,7 @@
 #include "core/LogManager.h"
 #include "models/RadioModel.h"
 #include "models/SliceModel.h"
+#include "map/GraylineBackground.h"
 
 #include <QMessageBox>
 #include <QAbstractButton>
@@ -2631,6 +2632,8 @@ void MainWindow::wirePanLifecycle()
                 sw->setBackgroundImage(bgPath);
             int bgOpacity = s.value(sw->settingsKey("BackgroundOpacity"), "80").toInt();
             sw->setBackgroundOpacity(bgOpacity);
+            sw->setGraylineNight(s.value(sw->settingsKey("GraylineNight"),
+                QString::number(GraylineBackground::kDefaultNightPct)).toInt());
             QColor bgFill(s.value(sw->settingsKey("BackgroundFillColor"),
                                   "#0a0a14").toString());
             if (bgFill.isValid())
